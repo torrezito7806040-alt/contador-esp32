@@ -1,0 +1,31 @@
+name: Contador
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: bash tests/test.sh
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sensor-Android
+          path: Sensor.apk
+          if-no-files-found: error
+  esp32:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls "$URL"
+          arduino-cli core install esp32:esp32@3.2.0 --additional-urls "$URL"
+          arduino-cli compile --fqbn esp32:esp32:esp32 firmware/Contador
